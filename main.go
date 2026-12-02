@@ -15,6 +15,7 @@ Commands:
   use [profile] [--login]      Switch to a profile (interactive picker if no name given)
   list                         List all profiles
   current                      Show active profile and gcloud state
+  verify [profile]             Check that auth is still valid (all profiles if none given)
   delete <profile>             Delete a profile
   init <profile>               Create a profile from current gcloud state
 
@@ -37,6 +38,8 @@ Examples:
   gcpas use work --login        # force re-auth
   gcpas list
   gcpas current
+  gcpas verify                  # check auth for all profiles
+  gcpas verify work
   gcpas init staging            # snapshot current gcloud state
   gcpas delete personal
 `
@@ -61,6 +64,8 @@ func main() {
 		err = cmdList()
 	case "current":
 		err = cmdCurrent()
+	case "verify":
+		err = cmdVerify(args)
 	case "delete", "rm":
 		err = cmdDelete(args)
 	case "init":

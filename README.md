@@ -62,8 +62,14 @@ gcpas use work --login # force re-authentication
 ```bash
 gcpas list             # show all profiles
 gcpas current          # show active profile + gcloud state + authorized accounts
+gcpas verify           # check that auth is still valid for all profiles
+gcpas verify work      # check a single profile
 gcpas delete personal  # remove a profile (does not revoke gcloud auth)
 ```
+
+`verify` requests an access token for each profile's account, so it catches expired or revoked
+sessions (not just accounts listed in `gcloud auth list`). It exits non-zero if any profile needs
+re-authentication; fix with `gcpas use <profile> --login`.
 
 ## \# profiles are stored in
 

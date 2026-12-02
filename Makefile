@@ -1,7 +1,7 @@
-GOLANG_VERSION := 1.25.5
+GOLANG_VERSION := 1.26.10
 
 APP_NAME := gcpas
-APP_VERSION := 1.0.0
+APP_VERSION := 1.0.2
 
 .DEFAULT_GOAL := help
 .PHONY: build-mac build-linux

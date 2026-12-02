@@ -297,6 +297,63 @@ func cmdCurrent() error {
 	return nil
 }
 
+func cmdVerify(args []string) error {
+	cfg, err := loadConfig()
+	if err != nil {
+		return err
+	}
+	if len(cfg.Profiles) == 0 {
+		return fmt.Errorf("no profiles found, run 'gcpas add' first")
+	}
+
+	profiles := cfg.Profiles
+	if len(args) > 0 {
+		p, _ := cfg.FindProfile(args[0])
+		if p == nil {
+			return fmt.Errorf("profile '%s' not found", args[0])
+		}
+		profiles = []Profile{*p}
+	}
+
+	authorized, authErr := ListAuthorizedAccounts()
+	if authErr != nil {
+		return authErr
+	}
+	isListed := func(account string) bool {
+		for _, a := range authorized {
+			if strings.EqualFold(a, account) {
+				return true
+			}
+		}
+		return false
+	}
+
+	fmt.Println()
+	failed := 0
+	for _, p := range profiles {
+		var verr error
+		if !isListed(p.Account) {
+			verr = fmt.Errorf("not logged in")
+		} else {
+			verr = VerifyAccountToken(p.Account)
+		}
+
+		if verr == nil {
+			fmt.Printf("\033[32m✓\033[0m %-14s %s\n", p.Name, p.Account)
+			continue
+		}
+		failed++
+		fmt.Printf("\033[31m✗\033[0m %-14s %s — %v\n", p.Name, p.Account, verr)
+		fmt.Printf("    fix: gcpas use %s --login\n", p.Name)
+	}
+	fmt.Println()
+
+	if failed > 0 {
+		return fmt.Errorf("%d of %d profile(s) need re-authentication", failed, len(profiles))
+	}
+	return nil
+}
+
 func cmdDelete(args []string) error {
 	if len(args) == 0 {
 		return fmt.Errorf("usage: gcpas delete <profile-name>")
