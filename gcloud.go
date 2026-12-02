@@ -2,10 +2,12 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
 	"strings"
+	"time"
 )
 
 func runGcloud(args ...string) (string, error) {
@@ -168,4 +170,30 @@ func IsAccountAuthorized(account string) (bool, error) {
 		}
 	}
 	return false, nil
+}
+
+// VerifyAccountToken checks that gcloud can still mint an access token for the
+// account, which fails when the refresh token expired or was revoked.
+func VerifyAccountToken(account string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	cmd := exec.CommandContext(ctx, "gcloud", "auth", "print-access-token", "--account="+account)
+	cmd.Env = append(os.Environ(), "CLOUDSDK_CORE_DISABLE_PROMPTS=1")
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		if ctx.Err() == context.DeadlineExceeded {
+			return fmt.Errorf("timed out")
+		}
+		msg := strings.TrimSpace(stderr.String())
+		if lines := strings.Split(msg, "\n"); len(lines) > 0 && lines[0] != "" {
+			msg = lines[0]
+		}
+		if msg == "" {
+			msg = err.Error()
+		}
+		return fmt.Errorf("%s", msg)
+	}
+	return nil
 }
